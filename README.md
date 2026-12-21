@@ -2,7 +2,7 @@
 
 Code and results for diagnosing unseen bearings under unseen operating conditions.
 
-This repository accompanies a manuscript submitted to *Measurement*. It contains
+This repository accompanies a manuscript prepared for submission to *Measurement*. It contains
 the full experiment script, the raw per-unit results, and the experiment report.
 Raw vibration data are **not** redistributed here; both datasets are public
 (see below).
