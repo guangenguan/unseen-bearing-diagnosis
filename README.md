@@ -3,8 +3,8 @@
 Code and results for diagnosing unseen bearings under unseen operating conditions.
 
 This repository accompanies a manuscript prepared for submission to *Measurement*. It contains
-the full experiment script, the raw per-unit results, and the experiment report.
-Raw vibration data are **not** redistributed here; both datasets are public
+the experiment scripts, the raw per-unit results, and the experiment reports.
+Raw vibration data are **not** redistributed here; all datasets are public
 (see below).
 
 ## What is evaluated
@@ -13,100 +13,78 @@ Standard cross-condition bearing diagnosis holds out an operating condition but
 shares the same physical bearings between training and test, so a model can
 succeed by recognising individual bearings. We evaluate under a **double
 hold-out**: the test bearings and the test operating condition are both unseen
-during training, with rotating held-out bearing triples (PU) / fault diameters
-(CWRU).
+during training, with rotating held-out bearing triples (PU, healthy K001-K006)
+and leave-one-bearing-model-out folds (HUST).
 
-The method combines two components:
+The proposed method combines:
 
 1. **Fault-frequency anchoring** — envelope-spectrum features anchored to the
    speed-scaling BPFO/BPFI harmonic neighbourhoods (order-domain centres).
 2. **Fingerprint-destroying augmentation** — random frequency-band masking
    and amplitude scaling in the waveform FFT domain and same-class
-   cross-bearing mixup. A gradient-reversal bearing-identity adversary is
-   also trained, but the factorial ablation below shows it adds no clear
-   gain beyond the augmentation, so it is not claimed as effective. Light
-   test-time AdaBN uses an unlabelled pool from the target condition
-   (non-held-out bearings).
+   cross-bearing mixup.
+3. **AdaBN** — test-time batch-norm re-estimation on an unlabelled pool from
+   the target condition (non-held-out bearings).
 
-Baselines: source-only, AdaBN, CORAL, DANN, anchored-feature ridge regression,
-and GroupDRO (grouped by bearing). Ablations remove each of the two components.
+A gradient-reversal bearing-identity adversary was evaluated in a factorial
+ablation; it would add +1.80 pp on PU but is not part of the proposed method
+(see below).
 
-## Headline results
+Baselines: source-only, AdaBN, CORAL, DANN, GroupDRO, IRM, MixStyle,
+envelope-spectrum CNN, anchored ridge / random forest / SVM, and
+DANN + anchoring. IRM and MixStyle are our implementations following the
+original papers, not official reproductions.
 
-Balanced accuracy, mean over folds × tasks × seeds (see `report.md` for the
-full tables, per-task breakdown, paired wins and worst folds):
+## Headline results (revision-2 folds)
 
-| Dataset | Method | Strongest baseline | Margin |
+Balanced accuracy, mean over folds × tasks × seeds:
+
+| Dataset | Proposed | Strongest baseline | Margin |
 |---|---|---|---|
-| PU (972 units) | **70.90%** | anchored ridge 58.24% | **+12.66 pp** |
-| CWRU (324 units) | **76.20%** | DANN 74.18% | +2.02 pp (same direction only) |
+| PU (108 runs/method) | **72.92%** | anchored random forest 65.63% | **+7.29 pp** |
+| HUST (60 runs/method) | **81.28%** | DANN + anchoring 73.99% | **+7.29 pp** |
+| CWRU (36 runs/method, earlier variant incl. adversary) | 76.20% | DANN 74.18% | +2.02 pp (same direction only) |
 
-Ablations on PU: removing anchoring −23.03 pp; removing augmentation +
-adversarial −10.06 pp. Worst PU fold: 42.76%.
+Ablations on PU: removing anchoring −27.05 pp; removing augmentation
+−7.13 pp; removing AdaBN/pool −3.72 pp. Worst PU fold: 37.31%.
+Factorial ablation: neither augmentation nor adversary 65.79%,
+augmentation only (proposed) 72.92%, adversary only 66.43%, both 74.72%.
 
-## Supplementary controls (1,152 + 324 units)
+Shaft-speed sensitivity (paired within trained models): ±1% speed-assumption
+error costs about 0.6 pp on average, ±3% about 8-15 pp and ±5% about
+12-17 pp, so deployment requires shaft speed known to about 1%.
 
-Anchored-feature baselines on PU (108 runs each) reach at most 58.52%
-(DANN + anchored features); the method leads the strongest of them by
-+12.38 pp (wins 86/108, bootstrap interval [8.15, 16.58] pp). Removing
-AdaBN and the target pool gives 62.12% on PU (−8.78 pp) but 77.84% on
-CWRU (above the method's 76.20%), so that component is dataset-dependent.
-Shortening the anchored segment to 0.25 s gives 60.70% and to 64 ms
-48.28%, so deployment needs about one second of signal.
+Measurement uncertainty (GUM-style budget for the PU mean): seed
+repeatability 0.06 pp, bearing-to-bearing dispersion 8.70 pp, shaft-speed
+term 0.36 pp, finite-sample term 0.18 pp; combined standard uncertainty
+8.71 pp, expanded interval (k = 2) 55.5-90.4%. Bearing dispersion dominates.
 
-A 2×2 factorial ablation (PU, anchoring and AdaBN fixed, 108 runs per
-cell) attributes the gain to the augmentation: neither component 60.85%,
-augmentation only 70.25% (+9.40 pp alone, interval [6.46, 12.78]),
-adversary only 62.60% (+1.75 pp), both 70.90%. The adversary's marginal
-gain on top of augmentation is +0.65 pp (interval [−0.72, 2.15], including
-zero), so it is not claimed as effective.
-
-Shaft-speed sensitivity: a ±1% speed-assumption error costs about
-1.6 pp, ±3% about 12 pp and ±5% about 16 pp, so deployment requires
-shaft speed known to about 1%.
-
-CWRU caveat: each class/diameter has a single physical bearing, so diameter
-hold-out is a pseudo-bearing hold-out; CWRU is same-direction corroboration,
-not evidence of the same strength as PU.
+Caveats: PU was used during method development; HUST hold-out is by bearing
+model (identity confounded with model), its condition axis is load, shaft
+frequency was estimated per file, and records came from a segmented mirror
+verified against the publisher manifest. CWRU diameter hold-out is a
+pseudo-bearing hold-out.
 
 ## Data sources (public, not included)
 
-- **Paderborn University (PU) bearing data** — real-damage bearings,
-  4 operating conditions (A=N15_M07_F10, B=N09_M07_F10, C=N15_M01_F10,
-  D=N15_M07_F04), 64 kHz vibration. Download from the Paderborn University
-  bearing data centre (KAt DataCenter).
+- **Paderborn University (PU) bearing data** — real-damage bearings plus
+  healthy K001-K006, 4 operating conditions, 64 kHz vibration. Download from
+  the Paderborn University bearing data centre (KAt DataCenter).
+- **HUST bearing data** (Thuan & Hong 2023, Hanoi University of Science and
+  Technology) — Mendeley Data doi:10.17632/cbv7jyx4p9, CC-BY-4.0.
 - **Case Western Reserve University (CWRU) bearing data** — drive-end,
-  normal/inner/outer, loads 0–3, fault diameters 0.007/0.014/0.021 in.
-  Download from the CWRU Bearing Data Center.
-
-## Reproducing
-
-Requirements: Python 3.12, PyTorch, NumPy, SciPy.
-
-1. Download the PU data and place the extracted `.mat` files under
-   `../data/` relative to `run_full.py` (the script builds/reuses a window
-   cache `_cache_pu_4096.npz`; delete the cache if the data change).
-   Place the CWRU drive-end `.mat` files under `./cwru_data/`.
-2. Run:
-
-   ```bash
-   python run_full.py --dataset both
-   ```
-
-   Options: `--dataset pu|cwru|both`, `--smoke`, `--variants a,b`,
-   `--folds 0,1`, `--tasks 'A>B'`, `--seeds 0`.
-
-The run is incremental: each completed unit is written to `results.json`
-immediately and `report.md` is regenerated, so an interrupted run resumes by
-skipping finished units. The full run is 1,296 units (PU 972 + CWRU 324) and
-was executed on a local CPU.
+  normal/inner/outer, loads 0-3, fault diameters 0.007/0.014/0.021 in.
 
 ## Files
 
-- `run_full.py` — full experiment script (protocol, baselines, method, ablations).
-- `results.json` — raw per-unit results for all 1,296 units.
-- `report.md` — pre-specified criteria and full result tables (in Chinese).
-- `supplementary_report.md` / `supplementary_results.jsonl` — supplementary
-  controls (1,152 units: anchored-feature baselines, no-AdaBN, segment length).
-- `queue2_report.md` / `queue2_results.jsonl` — factorial augmentation vs
-  adversary ablation and shaft-speed sensitivity (324 units).
+- `run_rev2.py` / `revision2_results.jsonl` — revision-2 PU runs
+  (2,160 main + 648 shaft-speed units, K006 folds, added baselines).
+- `run_hust.py` / `hust_results.jsonl` — HUST double hold-out (300 units).
+- `analyze_final.py` / `revision2_analysis.txt` — recomputation, paired
+  margins, hierarchical bootstrap and uncertainty budget.
+- `DESIGN.md` — revision-2 design written before running.
+- `run_full.py` / `results.json` / `report.md` — earlier full study
+  (PU previous folds + CWRU, 1,296 units).
+- `supplementary_report.md` / `supplementary_results.jsonl`,
+  `queue2_report.md` / `queue2_results.jsonl` — earlier supplementary
+  controls under the previous folds (superseded for PU headline numbers).
