@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Hanoi HUST double hold-out: leave-one-bearing-model-out (6204-6208) x load tasks.
-Data: HF mirror segments of Mendeley cbv7jyx4p9 (original .mat blocked by Cloudflare;
-mirror verified counts/hash in hust_data/FEASIBILITY.md). Shaft frequency not in mirror:
-estimated per file from envelope-spectrum shaft-harmonic peak (search 15-35 Hz),
-recorded in hust_cache/shaft_freq.json and disclosed in paper.
+Data: HF mirror segments of Mendeley cbv7jyx4p9 (original .mat blocked by Cloudflare,
+retried 2026-12-23, still blocked). Shaft frequency not in mirror and per-file
+estimates were unreliable (12/45 outside 22.6-24.9 Hz, clustered), so a single
+nominal shaft frequency per load is used: 0W 24.9, 200W 24.2, 400W 22.9 Hz.
 Classes N/I/O only. Variants: abl_aug_only (proposed), dann_anch, env_cnn, rf_anch, source.
 5 folds x 4 tasks (0>400,400>0,0>200,200>0 W) x 3 seeds = 60/variant.
 Windows 4096 @51.2kHz, caps train192/test192/pool96 per bearing-condition as PU.
@@ -62,7 +62,7 @@ def build():
     for fn in sorted(segs):
         fault, model, load = info[fn]
         sig = np.concatenate([segs[fn][i] for i in sorted(segs[fn])])
-        shaft = estimate_shaft(sig)
+        shaft = {"0": 24.9, "2": 24.2, "4": 22.9}[fn.split(".")[0][-1]]
         shaft_rec[fn] = shaft
         bpfo, bpfi, bsf = GEOM[model]
         nwin = len(sig) // 4096

@@ -42,7 +42,7 @@ Balanced accuracy, mean over folds × tasks × seeds:
 | Dataset | Proposed | Strongest baseline | Margin |
 |---|---|---|---|
 | PU (108 runs/method) | **72.92%** | anchored random forest 65.63% | **+7.29 pp** |
-| HUST (60 runs/method) | **81.28%** | DANN + anchoring 73.99% | **+7.29 pp** |
+| HUST (60 runs/method, nominal shaft freq. per load) | **82.71%** | anchored random forest 86.91% (DANN + anchoring 76.70%) | **-4.21 pp vs RF; +6.01 vs DANN+anch.** |
 | CWRU (36 runs/method, earlier variant incl. adversary) | 76.20% | DANN 74.18% | +2.02 pp (same direction only) |
 
 Ablations on PU: removing anchoring −27.05 pp; removing augmentation
@@ -61,7 +61,8 @@ term 0.36 pp, finite-sample term 0.18 pp; combined standard uncertainty
 
 Caveats: PU was used during method development; HUST hold-out is by bearing
 model (identity confounded with model), its condition axis is load, shaft
-frequency was estimated per file, and records came from a segmented mirror
+frequency is nominal per load (24.9/24.2/22.9 Hz; per-file estimates had
+clustered outliers, 12/45 outside 22.6-24.9 Hz), and records came from a segmented mirror
 verified against the publisher manifest. CWRU diameter hold-out is a
 pseudo-bearing hold-out.
 
