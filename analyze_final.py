@@ -3,7 +3,7 @@ import json, math
 import numpy as np
 from collections import defaultdict
 rng=np.random.default_rng(20261223)
-rows=[json.loads(l) for l in open('results.jsonl')]
+rows=[json.loads(l) for l in open('revision2_results.jsonl')]
 D={}
 for r in rows:
     p=r['key'].split('|'); D[(p[1],p[2],p[3],p[4])]=r
